@@ -559,7 +559,12 @@
     const decorridos = ehAtual ? hoje.getDate() : (state.mes < atual ? dias : 0);
     const restamDias = ehAtual ? dias - hoje.getDate() : 0;
     const media = decorridos ? c.total / decorridos : 0;
-    const projecao = ehAtual ? media * dias : c.total;
+    // Recorrentes já estão todos lançados no mês: entram uma vez só na projeção,
+    // e apenas os gastos variáveis são extrapolados pelo ritmo diário.
+    const fixos = m.itens.filter((i) => i.recorrenteId);
+    const somaFixos = fixos.reduce((s, i) => s + i.valor, 0);
+    const mediaVariavel = decorridos ? (c.total - somaFixos) / decorridos : 0;
+    const projecao = ehAtual ? somaFixos + mediaVariavel * dias : c.total;
     const chaves = Object.keys(CATEGORIAS);
     const n = m.itens.length;
 
@@ -624,9 +629,7 @@
       if (c.resgatado > 0) partes.push(`resgatou <b>${fmt(c.resgatado)}</b>`);
       insights.push(`Neste mês você ${partes.join(' e ')}. Sua reserva total está em <b>${fmt(totalAcumulado())}</b>.`);
     }
-    const fixos = m.itens.filter((i) => i.recorrenteId);
     if (fixos.length) {
-      const somaFixos = fixos.reduce((s, i) => s + i.valor, 0);
       insights.push(`Gastos recorrentes somam <b>${fmt(somaFixos)}</b> neste mês (${plural(fixos.length, 'conta', 'contas')})${c.disponivel > 0 ? ` — ${pct(somaFixos / c.disponivel)} do saldo` : ''}.`);
     }
     if (c.porCat.assinaturas > 0) {
