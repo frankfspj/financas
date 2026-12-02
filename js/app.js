@@ -475,6 +475,9 @@
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        // Desenha em resolução dobrada (no mínimo 2x) para as bordas curvas
+        // ficarem lisas mesmo em telas comuns, sem serrilhado
+        devicePixelRatio: Math.max(window.devicePixelRatio || 1, 2),
         cutout: '74%',
         layout: { padding: 8 }, // folga para a fatia em destaque não ser cortada
         animation: { animateRotate: true, duration: 600 },
