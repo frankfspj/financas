@@ -392,43 +392,70 @@
       cornerRadius: 10,
       boxPadding: 6,
       usePointStyle: true,
-      titleFont: { family: 'Inter', weight: '600' },
-      bodyFont: { family: 'Inter' },
-      footerFont: { family: 'Inter', weight: '600' },
+      titleFont: { family: 'Manrope', weight: '600' },
+      bodyFont: { family: 'Manrope' },
+      footerFont: { family: 'Manrope', weight: '600' },
     };
+  }
+
+  // Centro da rosca: total do mês ou a categoria em destaque
+  let totalGrafico = 0;
+  function mostrarCentro(k = null) {
+    const total = totalGrafico;
+    const valor = k ? grafico?.data.datasets[0].data[Object.keys(CATEGORIAS).indexOf(k)] ?? 0 : total;
+    $('#chartLabel').textContent = k ? CATEGORIAS[k].nome : 'Total do mês';
+    $('#chartTotal').textContent = fmt(valor);
+    $('#chartTotal').style.color = k ? corVar(k) : '';
+    $('#chartPct').textContent = k && total ? `${pct(valor / total)} dos gastos` : '';
+    $$('#legend li').forEach((li) => li.classList.toggle('is-dim', Boolean(k) && li.dataset.cat !== k));
+  }
+
+  function destacarCategoria(k = null) {
+    if (grafico) {
+      const i = Object.keys(CATEGORIAS).indexOf(k);
+      const ativos = k && i >= 0 ? [{ datasetIndex: 0, index: i }] : [];
+      grafico.setActiveElements(ativos);
+      grafico.update();
+    }
+    mostrarCentro(k);
   }
 
   function renderGrafico(c) {
     const chaves = Object.keys(CATEGORIAS);
     const valores = chaves.map((k) => c.porCat[k]);
     const vazio = c.total === 0;
+    totalGrafico = c.total;
 
     $('#chartEmpty').hidden = !vazio;
     $('#chartCenter').hidden = vazio;
     $('#pieChart').style.visibility = vazio ? 'hidden' : 'visible';
-    $('#chartTotal').textContent = fmt(c.total);
 
-    $('#legend').innerHTML = chaves.map((k) => `
-      <li>
+    // Legenda: só categorias com gasto, da maior para a menor
+    const comGasto = chaves.filter((k) => c.porCat[k] > 0).sort((a, b) => c.porCat[b] - c.porCat[a]);
+    $('#legend').innerHTML = comGasto.map((k) => `
+      <li data-cat="${k}" tabindex="0">
         <span class="dot" style="--c:${corVar(k)}"></span>
         <span>${CATEGORIAS[k].nome}</span>
-        <span class="legend__pct">${c.total ? pct(c.porCat[k] / c.total) : '0%'}</span>
+        <span class="legend__pct">${pct(c.porCat[k] / c.total)}</span>
         <span class="legend__val">${fmt(c.porCat[k])}</span>
       </li>`).join('');
+    const semGasto = chaves.length - comGasto.length;
+    $('#legendNote').hidden = vazio || semGasto === 0;
+    $('#legendNote').textContent = `${plural(semGasto, 'categoria', 'categorias')} sem gastos neste mês`;
 
-    if (typeof Chart === 'undefined') return; // sem internet: legenda continua funcionando
+    if (typeof Chart === 'undefined') { mostrarCentro(); return; } // sem internet: legenda continua funcionando
 
     // Cores lidas do CSS a cada render, para acompanhar o tema
     const cores = chaves.map((k) => cssVar(`--c-${k}`));
-    const fundo = cssVar('--surface');
 
     if (grafico) {
       const ds = grafico.data.datasets[0];
       ds.data = valores;
       ds.backgroundColor = cores;
-      ds.borderColor = fundo;
-      Object.assign(grafico.options.plugins.tooltip, estiloTooltip());
+      ds.hoverBackgroundColor = cores;
+      grafico.setActiveElements([]);
       grafico.update();
+      mostrarCentro();
       return;
     }
 
@@ -439,32 +466,27 @@
         datasets: [{
           data: valores,
           backgroundColor: cores,
-          borderColor: fundo,
-          borderWidth: 3,
-          borderRadius: 6,
-          hoverOffset: 8,
+          hoverBackgroundColor: cores,
+          borderWidth: 0,
+          spacing: 2,
+          hoverOffset: 6,
         }],
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        cutout: '70%',
-        layout: { padding: 8 },
-        animation: { animateRotate: true, duration: 700 },
+        cutout: '74%',
+        layout: { padding: 8 }, // folga para a fatia em destaque não ser cortada
+        animation: { animateRotate: true, duration: 600 },
+        onHover: (_e, els) => mostrarCentro(els.length ? chaves[els[0].index] : null),
         plugins: {
           legend: { display: false },
-          tooltip: {
-            ...estiloTooltip(),
-            callbacks: {
-              label: (ctx) => {
-                const soma = ctx.dataset.data.reduce((a, b) => a + b, 0);
-                return ` ${fmt(ctx.parsed)} · ${soma ? pct(ctx.parsed / soma) : '0%'}`;
-              },
-            },
-          },
+          tooltip: { enabled: false }, // o centro da rosca mostra a categoria
         },
       },
     });
+    $('#pieChart').addEventListener('mouseleave', () => mostrarCentro());
+    mostrarCentro();
   }
 
   function linhaLancamento({ id, tipo, icone, cor, nome, sub, valor, classeValor = '' }) {
@@ -532,7 +554,7 @@
     vazio.innerHTML = total
       ? '<strong>Nada por aqui</strong>Nenhum lançamento neste filtro.'
       : `<strong>Nenhum gasto registrado</strong>Adicione seu primeiro item para começar a acompanhar.
-         <button class="btn btn--ghost" type="button" data-action="add">Adicionar item</button>`;
+         <button class="btn btn--ghost" type="button" data-action="add">Adicionar gasto</button>`;
   }
 
   function renderRecorrentes() {
@@ -814,14 +836,14 @@
             stacked: true,
             grid: { display: false },
             border: { color: cssVar('--line') },
-            ticks: { color: muted, font: { family: 'Inter', size: 12 } },
+            ticks: { color: muted, font: { family: 'Manrope', size: 12 } },
           },
           y: {
             stacked: true,
             beginAtZero: true,
             grid: { color: grade },
             border: { display: false },
-            ticks: { color: muted, font: { family: 'Inter', size: 12 }, maxTicksLimit: 6, callback: (v) => brlCompacto.format(v) },
+            ticks: { color: muted, font: { family: 'Manrope', size: 12 }, maxTicksLimit: 6, callback: (v) => brlCompacto.format(v) },
           },
         },
         plugins: {
@@ -1022,7 +1044,7 @@
 
     prepararData($('#itemData'), item?.data);
     $('#itemEyebrow').textContent = item ? 'Editar gasto' : `Novo gasto · ${nomeMes(state.mes)}`;
-    $('#itemTitle').textContent = item ? item.nome : (repetir ? 'Novo gasto recorrente' : 'Adicionar item');
+    $('#itemTitle').textContent = item ? item.nome : (repetir ? 'Novo gasto recorrente' : 'Adicionar gasto');
     $('#itemSubmit').textContent = item ? 'Salvar alterações' : 'Adicionar';
     preencherItem(item);
 
@@ -1419,6 +1441,8 @@
 
   function aplicarTema(tema, persistir = false) {
     document.documentElement.dataset.theme = tema;
+    // Cor da barra de status do celular acompanha o tema escolhido
+    $$('meta[name="theme-color"]').forEach((m) => { m.content = tema === 'dark' ? '#0E1412' : '#F3F5F2'; });
     $('#themeToggle').setAttribute('aria-label', tema === 'dark' ? 'Ativar modo claro' : 'Ativar modo escuro');
     if (persistir) {
       try { localStorage.setItem(TEMA_KEY, tema); } catch { /* sem armazenamento */ }
@@ -1487,6 +1511,14 @@
     $('#prevMonth').addEventListener('click', () => trocarMes(-1));
     $('#nextMonth').addEventListener('click', () => trocarMes(1));
     $('#themeToggle').addEventListener('click', alternarTema);
+
+    // Legenda da rosca: destaca a fatia ao apontar, focar ou tocar
+    const legenda = $('#legend');
+    const catDe = (e) => e.target.closest('li[data-cat]')?.dataset.cat || null;
+    legenda.addEventListener('mouseover', (e) => { const k = catDe(e); if (k) destacarCategoria(k); });
+    legenda.addEventListener('mouseleave', () => destacarCategoria(null));
+    legenda.addEventListener('focusin', (e) => destacarCategoria(catDe(e)));
+    legenda.addEventListener('focusout', () => destacarCategoria(null));
 
     // Dashboard
     $('#openAdd').addEventListener('click', () => abrirItem());

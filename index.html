@@ -2,12 +2,14 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#F3F5F2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0E1412" media="(prefers-color-scheme: dark)">
   <title>Finanças</title>
   <meta name="description" content="Controle seus gastos mensais por categoria, com dashboard, histórico, metas de economia e resumo do mês.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
   <script>
     // Aplica o tema antes da página aparecer, evitando "piscar" em branco
@@ -71,7 +73,6 @@
     <section id="view-dashboard" class="view is-active">
       <div class="page-head">
         <div>
-          <p class="eyebrow">Visão geral</p>
           <h1>Seu mês em números</h1>
         </div>
         <div class="page-head__actions">
@@ -81,12 +82,20 @@
           </button>
           <button class="btn btn--primary" id="openAdd" type="button">
             <svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-            Adicionar item
+            Adicionar gasto
           </button>
         </div>
       </div>
 
       <div class="kpis">
+        <article class="kpi kpi--hero">
+          <svg class="guilloche" viewBox="0 0 640 260" preserveAspectRatio="none" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1"><path d="M0 130.0 L8 137.2 L16 144.2 L24 150.7 L32 156.7 L40 161.9 L48 166.2 L56 169.5 L64 171.7 L72 172.7 L80 172.6 L88 171.5 L96 169.2 L104 166.1 L112 162.1 L120 157.5 L128 152.4 L136 146.9 L144 141.2 L152 135.5 L160 130.0 L168 124.7 L176 119.9 L184 115.6 L192 111.8 L200 108.7 L208 106.3 L216 104.6 L224 103.6 L232 103.3 L240 103.6 L248 104.6 L256 106.0 L264 108.0 L272 110.4 L280 113.1 L288 116.2 L296 119.4 L304 122.8 L312 126.4 L320 130.0 L328 133.6 L336 137.2 L344 140.6 L352 143.8 L360 146.9 L368 149.6 L376 152.0 L384 154.0 L392 155.4 L400 156.4 L408 156.7 L416 156.4 L424 155.4 L432 153.7 L440 151.3 L448 148.2 L456 144.4 L464 140.1 L472 135.3 L480 130.0 L488 124.5 L496 118.8 L504 113.1 L512 107.6 L520 102.5 L528 97.9 L536 93.9 L544 90.8 L552 88.5 L560 87.4 L568 87.3 L576 88.3 L584 90.5 L592 93.8 L600 98.1 L608 103.3 L616 109.3 L624 115.8 L632 122.8 L640 130.0"/><path d="M0 157.8 L8 162.2 L16 165.7 L24 168.1 L32 169.4 L40 169.7 L48 168.9 L56 167.2 L64 164.6 L72 161.2 L80 157.2 L88 152.7 L96 147.9 L104 142.8 L112 137.7 L120 132.7 L128 127.9 L136 123.4 L144 119.3 L152 115.7 L160 112.6 L168 110.0 L176 108.1 L184 106.8 L192 106.0 L200 105.8 L208 106.1 L216 107.0 L224 108.4 L232 110.1 L240 112.3 L248 114.9 L256 117.8 L264 121.0 L272 124.4 L280 127.9 L288 131.7 L296 135.4 L304 139.2 L312 142.9 L320 146.5 L328 149.8 L336 152.9 L344 155.5 L352 157.6 L360 159.1 L368 159.9 L376 160.1 L384 159.4 L392 157.9 L400 155.7 L408 152.6 L416 148.7 L424 144.1 L432 139.0 L440 133.3 L448 127.3 L456 121.1 L464 114.9 L472 108.8 L480 103.1 L488 97.9 L496 93.4 L504 89.7 L512 87.1 L520 85.5 L528 85.0 L536 85.8 L544 87.7 L552 90.7 L560 94.8 L568 99.8 L576 105.6 L584 112.1 L592 118.9 L600 126.0 L608 133.2 L616 140.1 L624 146.6 L632 152.6 L640 157.8"/><path d="M0 165.9 L8 165.6 L16 164.4 L24 162.3 L32 159.6 L40 156.2 L48 152.4 L56 148.2 L64 143.8 L72 139.3 L80 134.8 L88 130.5 L96 126.3 L104 122.4 L112 118.9 L120 115.8 L128 113.1 L136 110.9 L144 109.1 L152 107.9 L160 107.2 L168 107.0 L176 107.2 L184 108.0 L192 109.2 L200 110.9 L208 113.1 L216 115.7 L224 118.7 L232 122.0 L240 125.6 L248 129.6 L256 133.7 L264 137.9 L272 142.1 L280 146.2 L288 150.2 L296 153.9 L304 157.2 L312 159.9 L320 162.0 L328 163.4 L336 164.0 L344 163.7 L352 162.4 L360 160.3 L368 157.2 L376 153.3 L384 148.6 L392 143.1 L400 137.1 L408 130.7 L416 124.1 L424 117.4 L432 110.9 L440 104.6 L448 99.0 L456 94.0 L464 89.9 L472 86.9 L480 84.9 L488 84.1 L496 84.4 L504 86.0 L512 88.8 L520 92.5 L528 97.3 L536 102.8 L544 109.0 L552 115.5 L560 122.4 L568 129.2 L576 136.0 L584 142.3 L592 148.2 L600 153.3 L608 157.7 L616 161.2 L624 163.8 L632 165.3 L640 165.9"/><path d="M0 154.9 L8 151.7 L16 148.2 L24 144.5 L32 140.6 L40 136.6 L48 132.6 L56 128.7 L64 125.0 L72 121.5 L80 118.3 L88 115.4 L96 112.9 L104 110.7 L112 109.0 L120 107.7 L128 106.9 L136 106.6 L144 106.8 L152 107.5 L160 108.7 L168 110.6 L176 112.9 L184 115.8 L192 119.1 L200 122.9 L208 127.0 L216 131.5 L224 136.2 L232 141.0 L240 145.8 L248 150.4 L256 154.7 L264 158.7 L272 162.1 L280 164.8 L288 166.7 L296 167.7 L304 167.8 L312 166.8 L320 164.9 L328 161.9 L336 157.9 L344 153.1 L352 147.5 L360 141.3 L368 134.6 L376 127.7 L384 120.6 L392 113.8 L400 107.2 L408 101.2 L416 95.9 L424 91.4 L432 88.0 L440 85.7 L448 84.5 L456 84.5 L464 85.8 L472 88.1 L480 91.5 L488 95.8 L496 100.9 L504 106.7 L512 112.8 L520 119.3 L528 125.7 L536 132.1 L544 138.1 L552 143.7 L560 148.7 L568 153.0 L576 156.5 L584 159.2 L592 161.0 L600 161.9 L608 161.9 L616 161.2 L624 159.7 L632 157.6 L640 154.9"/><path d="M0 138.1 L8 134.5 L16 130.8 L24 127.2 L32 123.7 L40 120.3 L48 117.1 L56 114.2 L64 111.5 L72 109.2 L80 107.4 L88 106.0 L96 105.0 L104 104.7 L112 104.9 L120 105.8 L128 107.3 L136 109.4 L144 112.2 L152 115.6 L160 119.5 L168 124.0 L176 128.9 L184 134.0 L192 139.4 L200 144.8 L208 150.1 L216 155.1 L224 159.7 L232 163.7 L240 167.0 L248 169.4 L256 170.9 L264 171.3 L272 170.7 L280 169.0 L288 166.1 L296 162.2 L304 157.4 L312 151.8 L320 145.5 L328 138.7 L336 131.6 L344 124.4 L352 117.3 L360 110.6 L368 104.3 L376 98.8 L384 94.1 L392 90.4 L400 87.8 L408 86.3 L416 86.0 L424 86.8 L432 88.8 L440 91.7 L448 95.5 L456 100.1 L464 105.3 L472 111.0 L480 116.9 L488 122.8 L496 128.7 L504 134.4 L512 139.6 L520 144.4 L528 148.5 L536 152.0 L544 154.7 L552 156.7 L560 157.9 L568 158.3 L576 158.1 L584 157.1 L592 155.6 L600 153.6 L608 151.1 L616 148.2 L624 145.0 L632 141.7 L640 138.1"/><path d="M0 121.9 L8 118.3 L16 115.0 L24 111.8 L32 108.9 L40 106.4 L48 104.4 L56 102.9 L64 101.9 L72 101.7 L80 102.1 L88 103.3 L96 105.3 L104 108.0 L112 111.5 L120 115.6 L128 120.4 L136 125.6 L144 131.3 L152 137.2 L160 143.1 L168 149.0 L176 154.7 L184 159.9 L192 164.5 L200 168.3 L208 171.2 L216 173.2 L224 174.0 L232 173.7 L240 172.2 L248 169.6 L256 165.9 L264 161.2 L272 155.7 L280 149.4 L288 142.7 L296 135.6 L304 128.4 L312 121.3 L320 114.5 L328 108.2 L336 102.6 L344 97.8 L352 93.9 L360 91.0 L368 89.3 L376 88.7 L384 89.1 L392 90.6 L400 93.0 L408 96.3 L416 100.3 L424 104.9 L432 109.9 L440 115.2 L448 120.6 L456 126.0 L464 131.1 L472 136.0 L480 140.5 L488 144.4 L496 147.8 L504 150.6 L512 152.7 L520 154.2 L528 155.1 L536 155.3 L544 155.0 L552 154.0 L560 152.6 L568 150.8 L576 148.5 L584 145.8 L592 142.9 L600 139.7 L608 136.3 L616 132.8 L624 129.2 L632 125.5 L640 121.9"/><path d="M0 105.1 L8 102.4 L16 100.3 L24 98.8 L32 98.1 L40 98.1 L48 99.0 L56 100.8 L64 103.5 L72 107.0 L80 111.3 L88 116.3 L96 121.9 L104 127.9 L112 134.3 L120 140.7 L128 147.2 L136 153.3 L144 159.1 L152 164.2 L160 168.5 L168 171.9 L176 174.2 L184 175.5 L192 175.5 L200 174.3 L208 172.0 L216 168.6 L224 164.1 L232 158.8 L240 152.8 L248 146.2 L256 139.4 L264 132.3 L272 125.4 L280 118.7 L288 112.5 L296 106.9 L304 102.1 L312 98.1 L320 95.1 L328 93.2 L336 92.2 L344 92.3 L352 93.3 L360 95.2 L368 97.9 L376 101.3 L384 105.3 L392 109.6 L400 114.2 L408 119.0 L416 123.8 L424 128.5 L432 133.0 L440 137.1 L448 140.9 L456 144.2 L464 147.1 L472 149.4 L480 151.3 L488 152.5 L496 153.2 L504 153.4 L512 153.1 L520 152.3 L528 151.0 L536 149.3 L544 147.1 L552 144.6 L560 141.7 L568 138.5 L576 135.0 L584 131.3 L592 127.4 L600 123.4 L608 119.4 L616 115.5 L624 111.8 L632 108.3 L640 105.1"/><path d="M0 94.1 L8 94.7 L16 96.2 L24 98.8 L32 102.3 L40 106.7 L48 111.8 L56 117.7 L64 124.0 L72 130.8 L80 137.6 L88 144.5 L96 151.0 L104 157.2 L112 162.7 L120 167.5 L128 171.2 L136 174.0 L144 175.6 L152 175.9 L160 175.1 L168 173.1 L176 170.1 L184 166.0 L192 161.0 L200 155.4 L208 149.1 L216 142.6 L224 135.9 L232 129.3 L240 122.9 L248 116.9 L256 111.4 L264 106.7 L272 102.8 L280 99.7 L288 97.6 L296 96.3 L304 96.0 L312 96.6 L320 98.0 L328 100.1 L336 102.8 L344 106.1 L352 109.8 L360 113.8 L368 117.9 L376 122.1 L384 126.3 L392 130.4 L400 134.4 L408 138.0 L416 141.3 L424 144.3 L432 146.9 L440 149.1 L448 150.8 L456 152.0 L464 152.8 L472 153.0 L480 152.8 L488 152.1 L496 150.9 L504 149.1 L512 146.9 L520 144.2 L528 141.1 L536 137.6 L544 133.7 L552 129.5 L560 125.2 L568 120.7 L576 116.2 L584 111.8 L592 107.6 L600 103.8 L608 100.4 L616 97.7 L624 95.6 L632 94.4 L640 94.1"/><path d="M0 102.2 L8 107.4 L16 113.4 L24 119.9 L32 126.8 L40 134.0 L48 141.1 L56 147.9 L64 154.4 L72 160.2 L80 165.2 L88 169.3 L96 172.3 L104 174.2 L112 175.0 L120 174.5 L128 172.9 L136 170.3 L144 166.6 L152 162.1 L160 156.9 L168 151.2 L176 145.1 L184 138.9 L192 132.7 L200 126.7 L208 121.0 L216 115.9 L224 111.3 L232 107.4 L240 104.3 L248 102.1 L256 100.6 L264 99.9 L272 100.1 L280 100.9 L288 102.4 L296 104.5 L304 107.1 L312 110.2 L320 113.5 L328 117.1 L336 120.8 L344 124.6 L352 128.3 L360 132.1 L368 135.6 L376 139.0 L384 142.2 L392 145.1 L400 147.7 L408 149.9 L416 151.6 L424 153.0 L432 153.9 L440 154.2 L448 154.0 L456 153.2 L464 151.9 L472 150.0 L480 147.4 L488 144.3 L496 140.7 L504 136.6 L512 132.1 L520 127.3 L528 122.3 L536 117.2 L544 112.1 L552 107.3 L560 102.8 L568 98.8 L576 95.4 L584 92.8 L592 91.1 L600 90.3 L608 90.6 L616 91.9 L624 94.3 L632 97.8 L640 102.2"/><path d="M0 130.0 L8 137.0 L16 143.6 L24 149.3 L32 154.0 L40 157.2 L48 158.8 L56 158.8 L64 157.2 L72 154.0 L80 149.7 L88 144.3 L96 138.3 L104 132.1 L112 125.9 L120 120.3 L128 115.4 L136 111.6 L144 108.9 L152 107.5 L160 107.5 L168 108.7 L176 111.0 L184 114.2 L192 118.1 L200 122.5 L208 127.0 L216 131.5 L224 135.6 L232 139.2 L240 142.2 L248 144.3 L256 145.6 L264 146.1 L272 145.6 L280 144.4 L288 142.4 L296 139.9 L304 136.9 L312 133.5 L320 130.0 L328 126.5 L336 123.1 L344 120.1 L352 117.6 L360 115.6 L368 114.4 L376 113.9 L384 114.4 L392 115.7 L400 117.8 L408 120.8 L416 124.4 L424 128.5 L432 133.0 L440 137.5 L448 141.9 L456 145.8 L464 149.0 L472 151.3 L480 152.5 L488 152.5 L496 151.1 L504 148.4 L512 144.6 L520 139.7 L528 134.1 L536 127.9 L544 121.7 L552 115.7 L560 110.3 L568 106.0 L576 102.8 L584 101.2 L592 101.2 L600 102.8 L608 106.0 L616 110.7 L624 116.4 L632 123.0 L640 130.0"/><path d="M0 145.3 L8 148.7 L16 150.8 L24 151.7 L32 151.4 L40 149.9 L48 147.4 L56 144.1 L64 140.2 L72 135.9 L80 131.6 L88 127.4 L96 123.5 L104 120.2 L112 117.5 L120 115.7 L128 114.6 L136 114.4 L144 115.0 L152 116.4 L160 118.4 L168 121.1 L176 124.1 L184 127.5 L192 131.1 L200 134.6 L208 137.9 L216 140.9 L224 143.4 L232 145.2 L240 146.3 L248 146.5 L256 145.9 L264 144.3 L272 141.8 L280 138.5 L288 134.6 L296 130.2 L304 125.5 L312 120.8 L320 116.4 L328 112.5 L336 109.4 L344 107.4 L352 106.5 L360 107.0 L368 108.8 L376 112.0 L384 116.3 L392 121.7 L400 127.7 L408 134.0 L416 140.4 L424 146.3 L432 151.5 L440 155.6 L448 158.3 L456 159.4 L464 158.8 L472 156.6 L480 152.9 L488 147.8 L496 141.7 L504 134.9 L512 127.9 L520 121.0 L528 114.7 L536 109.3 L544 105.2 L552 102.5 L560 101.5 L568 102.0 L576 104.1 L584 107.6 L592 112.3 L600 117.7 L608 123.7 L616 129.8 L624 135.6 L632 140.9 L640 145.3"/><path d="M0 145.2 L8 145.2 L16 144.5 L24 143.0 L32 140.8 L40 138.1 L48 134.9 L56 131.5 L64 127.9 L72 124.3 L80 121.0 L88 118.0 L96 115.6 L104 113.9 L112 113.0 L120 113.0 L128 113.9 L136 115.8 L144 118.6 L152 122.3 L160 126.5 L168 131.3 L176 136.2 L184 141.0 L192 145.4 L200 149.3 L208 152.1 L216 153.9 L224 154.3 L232 153.4 L240 151.0 L248 147.4 L256 142.5 L264 136.8 L272 130.5 L280 123.9 L288 117.5 L296 111.7 L304 106.8 L312 103.1 L320 100.9 L328 100.3 L336 101.4 L344 104.2 L352 108.4 L360 113.9 L368 120.3 L376 127.1 L384 134.1 L392 140.8 L400 146.8 L408 151.7 L416 155.4 L424 157.5 L432 158.0 L440 156.9 L448 154.4 L456 150.6 L464 145.7 L472 140.2 L480 134.4 L488 128.5 L496 123.0 L504 118.1 L512 114.2 L520 111.3 L528 109.6 L536 109.1 L544 109.8 L552 111.5 L560 114.2 L568 117.5 L576 121.4 L584 125.5 L592 129.7 L600 133.7 L608 137.3 L616 140.3 L624 142.7 L632 144.4 L640 145.2"/><path d="M0 146.2 L8 144.0 L16 140.8 L24 136.8 L32 132.2 L40 127.2 L48 122.1 L56 117.1 L64 112.7 L72 109.0 L80 106.4 L88 105.0 L96 105.0 L104 106.5 L112 109.3 L120 113.5 L128 118.8 L136 124.9 L144 131.5 L152 138.1 L160 144.5 L168 150.1 L176 154.7 L184 158.0 L192 159.7 L200 159.7 L208 158.0 L216 154.7 L224 150.0 L232 144.3 L240 137.7 L248 130.8 L256 123.9 L264 117.5 L272 111.9 L280 107.4 L288 104.4 L296 102.8 L304 102.8 L312 104.4 L320 107.3 L328 111.3 L336 116.3 L344 121.8 L352 127.5 L360 133.1 L368 138.2 L376 142.6 L384 146.1 L392 148.6 L400 149.9 L408 150.0 L416 149.0 L424 147.1 L432 144.3 L440 140.9 L448 137.1 L456 133.1 L464 129.1 L472 125.4 L480 122.0 L488 119.2 L496 117.0 L504 115.6 L512 114.9 L520 115.1 L528 116.0 L536 117.6 L544 119.9 L552 122.8 L560 126.1 L568 129.6 L576 133.3 L584 136.8 L592 140.2 L600 143.1 L608 145.5 L616 147.0 L624 147.8 L632 147.5 L640 146.2"/><path d="M0 139.7 L8 133.2 L16 126.5 L24 119.8 L32 113.5 L40 108.1 L48 103.9 L56 101.2 L64 100.0 L72 100.6 L80 102.8 L88 106.6 L96 111.7 L104 117.7 L112 124.4 L120 131.3 L128 138.0 L136 144.0 L144 149.2 L152 153.1 L160 155.7 L168 156.7 L176 156.2 L184 154.2 L192 151.0 L200 146.7 L208 141.7 L216 136.3 L224 130.8 L232 125.5 L240 120.8 L248 116.8 L256 113.7 L264 111.7 L272 110.8 L280 111.0 L288 112.2 L296 114.3 L304 117.1 L312 120.5 L320 124.3 L328 128.1 L336 132.0 L344 135.5 L352 138.7 L360 141.3 L368 143.3 L376 144.5 L384 145.0 L392 144.7 L400 143.6 L408 141.8 L416 139.4 L424 136.4 L432 133.0 L440 129.3 L448 125.6 L456 121.9 L464 118.5 L472 115.6 L480 113.4 L488 112.0 L496 111.5 L504 112.1 L512 113.7 L520 116.3 L528 119.9 L536 124.3 L544 129.2 L552 134.5 L560 139.8 L568 144.8 L576 149.2 L584 152.6 L592 155.0 L600 155.9 L608 155.4 L616 153.5 L624 150.1 L632 145.4 L640 139.7"/><path d="M0 120.3 L8 114.6 L16 109.9 L24 106.5 L32 104.6 L40 104.1 L48 105.0 L56 107.4 L64 110.8 L72 115.2 L80 120.2 L88 125.5 L96 130.8 L104 135.7 L112 140.1 L120 143.7 L128 146.3 L136 147.9 L144 148.5 L152 148.0 L160 146.6 L168 144.4 L176 141.5 L184 138.1 L192 134.4 L200 130.7 L208 127.0 L216 123.6 L224 120.6 L232 118.2 L240 116.4 L248 115.3 L256 115.0 L264 115.5 L272 116.7 L280 118.7 L288 121.3 L296 124.5 L304 128.0 L312 131.9 L320 135.7 L328 139.5 L336 142.9 L344 145.7 L352 147.8 L360 149.0 L368 149.2 L376 148.3 L384 146.3 L392 143.2 L400 139.2 L408 134.5 L416 129.2 L424 123.7 L432 118.3 L440 113.3 L448 109.0 L456 105.8 L464 103.8 L472 103.3 L480 104.3 L488 106.9 L496 110.8 L504 116.0 L512 122.0 L520 128.7 L528 135.6 L536 142.3 L544 148.3 L552 153.4 L560 157.2 L568 159.4 L576 160.0 L584 158.8 L592 156.1 L600 151.9 L608 146.5 L616 140.2 L624 133.5 L632 126.8 L640 120.3"/><path d="M0 113.8 L8 112.5 L16 112.2 L24 113.0 L32 114.5 L40 116.9 L48 119.8 L56 123.2 L64 126.7 L72 130.4 L80 133.9 L88 137.2 L96 140.1 L104 142.4 L112 144.0 L120 144.9 L128 145.1 L136 144.4 L144 143.0 L152 140.8 L160 138.0 L168 134.6 L176 130.9 L184 126.9 L192 122.9 L200 119.1 L208 115.7 L216 112.9 L224 111.0 L232 110.0 L240 110.1 L248 111.4 L256 113.9 L264 117.4 L272 121.8 L280 126.9 L288 132.5 L296 138.2 L304 143.7 L312 148.7 L320 152.7 L328 155.6 L336 157.2 L344 157.2 L352 155.6 L360 152.6 L368 148.1 L376 142.5 L384 136.1 L392 129.2 L400 122.3 L408 115.7 L416 110.0 L424 105.3 L432 102.0 L440 100.3 L448 100.3 L456 102.0 L464 105.3 L472 109.9 L480 115.5 L488 121.9 L496 128.5 L504 135.1 L512 141.2 L520 146.5 L528 150.7 L536 153.5 L544 155.0 L552 155.0 L560 153.6 L568 151.0 L576 147.3 L584 142.9 L592 137.9 L600 132.8 L608 127.8 L616 123.2 L624 119.2 L632 116.0 L640 113.8"/><path d="M0 114.8 L8 115.6 L16 117.3 L24 119.7 L32 122.7 L40 126.3 L48 130.3 L56 134.5 L64 138.6 L72 142.5 L80 145.8 L88 148.5 L96 150.2 L104 150.9 L112 150.4 L120 148.7 L128 145.8 L136 141.9 L144 137.0 L152 131.5 L160 125.6 L168 119.8 L176 114.3 L184 109.4 L192 105.6 L200 103.1 L208 102.0 L216 102.5 L224 104.6 L232 108.3 L240 113.2 L248 119.2 L256 125.9 L264 132.9 L272 139.7 L280 146.1 L288 151.6 L296 155.8 L304 158.6 L312 159.7 L320 159.1 L328 156.9 L336 153.2 L344 148.3 L352 142.5 L360 136.1 L368 129.5 L376 123.2 L384 117.5 L392 112.6 L400 109.0 L408 106.6 L416 105.7 L424 106.1 L432 107.9 L440 110.7 L448 114.6 L456 119.0 L464 123.8 L472 128.7 L480 133.5 L488 137.7 L496 141.4 L504 144.2 L512 146.1 L520 147.0 L528 147.0 L536 146.1 L544 144.4 L552 142.0 L560 139.0 L568 135.7 L576 132.1 L584 128.5 L592 125.1 L600 121.9 L608 119.2 L616 117.0 L624 115.5 L632 114.8 L640 114.8"/><path d="M0 114.7 L8 119.1 L16 124.4 L24 130.2 L32 136.3 L40 142.3 L48 147.7 L56 152.4 L64 155.9 L72 158.0 L80 158.5 L88 157.5 L96 154.8 L104 150.7 L112 145.3 L120 139.0 L128 132.1 L136 125.1 L144 118.3 L152 112.2 L160 107.1 L168 103.4 L176 101.2 L184 100.6 L192 101.7 L200 104.4 L208 108.5 L216 113.7 L224 119.6 L232 126.0 L240 132.3 L248 138.3 L256 143.7 L264 148.0 L272 151.2 L280 153.0 L288 153.5 L296 152.6 L304 150.6 L312 147.5 L320 143.6 L328 139.2 L336 134.5 L344 129.8 L352 125.4 L360 121.5 L368 118.2 L376 115.7 L384 114.1 L392 113.5 L400 113.7 L408 114.8 L416 116.6 L424 119.1 L432 122.1 L440 125.4 L448 128.9 L456 132.5 L464 135.9 L472 138.9 L480 141.6 L488 143.6 L496 145.0 L504 145.6 L512 145.4 L520 144.3 L528 142.5 L536 139.8 L544 136.5 L552 132.6 L560 128.4 L568 124.1 L576 119.8 L584 115.9 L592 112.6 L600 110.1 L608 108.6 L616 108.3 L624 109.2 L632 111.3 L640 114.7"/></g></svg>
+          <span class="kpi__label">Ainda pode gastar</span>
+          <strong class="kpi__value" id="kpiRestante">—</strong>
+          <div class="progress" aria-hidden="true"><div class="progress__bar" id="progressBar"></div></div>
+          <small class="kpi__hint" id="kpiPct">Defina um saldo para acompanhar</small>
+        </article>
+
         <article class="kpi kpi--income">
           <div class="kpi__head">
             <span class="kpi__label">Saldo do mês</span>
@@ -113,13 +122,6 @@
           <strong class="kpi__value" id="kpiGuardado">R$ 0,00</strong>
           <small class="kpi__hint" id="kpiAcumulado">Total acumulado: R$ 0,00</small>
         </article>
-
-        <article class="kpi">
-          <span class="kpi__label">Saldo restante</span>
-          <strong class="kpi__value" id="kpiRestante">—</strong>
-          <div class="progress" aria-hidden="true"><div class="progress__bar" id="progressBar"></div></div>
-          <small class="kpi__hint" id="kpiPct">Defina um saldo para acompanhar</small>
-        </article>
       </div>
 
       <div class="grid">
@@ -129,9 +131,10 @@
           </header>
           <div class="chart-wrap">
             <canvas id="pieChart" aria-label="Gráfico de gastos por categoria" role="img"></canvas>
-            <div class="chart-center" id="chartCenter">
-              <span>Total</span>
+            <div class="chart-center" id="chartCenter" aria-live="polite">
+              <span id="chartLabel">Total do mês</span>
               <strong id="chartTotal">R$ 0,00</strong>
+              <small id="chartPct"></small>
             </div>
             <div class="chart-empty" id="chartEmpty">
               <div class="chart-empty__ring"></div>
@@ -139,6 +142,7 @@
             </div>
           </div>
           <ul class="legend" id="legend"></ul>
+          <p class="legend__note" id="legendNote" hidden></p>
         </article>
 
         <div class="stack">
@@ -178,7 +182,6 @@
     <section id="view-resumo" class="view">
       <div class="page-head">
         <div>
-          <p class="eyebrow">Resumo</p>
           <h1 id="resumoTitulo">Resumo do mês</h1>
         </div>
         <button class="btn btn--ghost" id="printResumo" type="button">
@@ -214,7 +217,6 @@
     <section id="view-historico" class="view">
       <div class="page-head">
         <div>
-          <p class="eyebrow">Comparar meses</p>
           <h1 id="histTitulo">Histórico</h1>
         </div>
         <div class="segmented segmented--inline" role="radiogroup" aria-label="Período">
@@ -266,7 +268,6 @@
     <section id="view-metas" class="view">
       <div class="page-head">
         <div>
-          <p class="eyebrow">Metas de economia</p>
           <h1>Para onde vai o que você guarda</h1>
         </div>
         <button class="btn btn--primary" id="openGoal" type="button">
@@ -286,7 +287,7 @@
   </main>
 
   <footer class="container footer">
-    <span>Seus dados ficam salvos apenas neste navegador. <button class="link" type="button" data-action="backup">Fazer backup</button> · <button class="link" type="button" data-action="help">Ajuda</button> · <span class="versao">v1.0.0</span></span>
+    <span>Seus dados ficam salvos apenas neste navegador. <button class="link" type="button" data-action="backup">Fazer backup</button> · <button class="link" type="button" data-action="help">Ajuda</button> · <span class="versao">v1.1.0</span></span>
   </footer>
 
   <!-- ============ MODAL: SALDO ============ -->
@@ -327,7 +328,7 @@
       <header class="dialog__head">
         <div>
           <p class="eyebrow" id="itemEyebrow">Novo gasto</p>
-          <h3 id="itemTitle">Adicionar item</h3>
+          <h3 id="itemTitle">Adicionar gasto</h3>
         </div>
         <button class="icon-btn" type="button" data-close aria-label="Fechar">
           <svg viewBox="0 0 24 24" width="18" height="18"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
@@ -588,7 +589,7 @@
           <div class="faq__body">
   <ol class="steps">
     <li><b>Defina o saldo do mês.</b> Na primeira visita o site pergunta quanto você tem para gastar. Para mudar depois, clique no <b>lápis</b> do cartão verde “Saldo do mês”.</li>
-    <li><b>Registre seus gastos</b> sempre que pagar algo, com o botão <b>Adicionar item</b>.</li>
+    <li><b>Registre seus gastos</b> sempre que pagar algo, com o botão <b>Adicionar gasto</b>.</li>
     <li><b>Acompanhe</b> o saldo restante, o gráfico por categoria e o <b>Resumo</b>.</li>
   </ol>
   <p>Cada mês é independente: use as setas <b>‹ ›</b> ao lado do nome do mês, no topo, para navegar entre meses e definir o saldo de cada um.</p>
@@ -598,7 +599,7 @@
           <summary><span class="faq__icon"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>Adicionar, editar e remover gastos</span><svg class="faq__chevron" viewBox="0 0 24 24" width="18" height="18"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
           <div class="faq__body">
   <ol class="steps">
-    <li>Clique em <b>Adicionar item</b>.</li>
+    <li>Clique em <b>Adicionar gasto</b>.</li>
     <li>Preencha o <b>nome</b> (ex.: Mercado), o <b>valor</b> (ex.: <code>49,90</code>) e a <b>data</b>.</li>
     <li>Escolha a <b>categoria</b>: Contas Fixas, Compras, Alimentação, Assinaturas, Compras Online, Veículo, Lazer, Transporte, Fatura do Cartão, Cuidado Pessoal ou Saúde.</li>
     <li>Clique em <b>Adicionar</b>. O valor é descontado do saldo na hora.</li>
