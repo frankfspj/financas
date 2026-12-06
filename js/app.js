@@ -1353,9 +1353,11 @@
   }
 
   function renderAvisoBackup() {
-    // Ponto de aviso: há dados e nenhum backup nos últimos 30 dias
+    // Ponto de aviso: há dados e nenhum backup recente. Com conta os dados
+    // também ficam online, então o lembrete espera mais.
     const ultimo = state.data.ultimoBackup;
-    const antigo = !ultimo || Date.now() - ultimo > 30 * 24 * 60 * 60 * 1000;
+    const dias = logado() ? 90 : 30;
+    const antigo = !ultimo || Date.now() - ultimo > dias * 24 * 60 * 60 * 1000;
     $('#backupDot').hidden = !(temDados() && antigo);
   }
 
@@ -1364,6 +1366,12 @@
     $('#backupStatus').innerHTML = ultimo
       ? `Último backup: <b>${new Date(ultimo).toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' })}</b>`
       : 'Você ainda não fez nenhum backup.';
+    $('#backupTexto').textContent = logado()
+      ? 'Seus dados ficam salvos na sua conta. O backup é a sua cópia pessoal: guarde um de vez em quando para recuperar algo apagado por engano, já que uma exclusão vale em todos os aparelhos.'
+      : 'Seus dados ficam guardados só neste navegador. Exporte um arquivo de backup de vez em quando: com ele você restaura tudo se limpar o navegador ou trocar de aparelho.';
+    $('#backupAvisoImport').textContent = logado()
+      ? `Os dados da conta “${Nuvem.sessao().usuario}” serão substituídos pelos do arquivo, em todos os aparelhos.`
+      : 'Os dados atuais deste navegador serão substituídos pelos do arquivo.';
     $('#backupMain').hidden = false;
     $('#backupConfirm').hidden = true;
     $('#backupErro').hidden = true;
@@ -1665,11 +1673,16 @@
         await enviarAgora(); // mudanças de uma sessão anterior que não chegaram ao servidor
       } else {
         const r = novaConta ? null : await Nuvem.baixarDados();
+        if (!logado()) return;
         const d = r && normalizar(r.conteudo);
         if (d) {
           state.data = d;
           salvarLocal();
           definirBase(r.atualizado_em, r.conteudo);
+          // Este aparelho também tem dados fora da conta: pergunta se quer juntar
+          if (temSemConta && await oferecerJuntar(semConta)) {
+            mensagem += ' Os dados deste aparelho foram juntados à sua conta.';
+          }
         } else {
           // Conta sem dados no servidor: leva o que já estava neste aparelho
           if (temSemConta) {
@@ -1677,6 +1690,8 @@
             mensagem += ' Os dados deste aparelho foram levados para a sua conta.';
           }
           salvar();
+          // Os dados passam a morar na conta: saem da área sem conta deste aparelho
+          if (temSemConta) gravarLS(STORAGE_KEY, null);
           await enviarAgora();
         }
       }
@@ -1687,6 +1702,85 @@
     mostrarToast(mensagem);
     await carregarPerfil();
     if (!(perfilAtual && perfilAtual.trocar_senha)) abrirBoasVindasSeVazio();
+  }
+
+  // ---------- Juntar os dados do aparelho à conta ----------
+  // Conta o que existe neste aparelho (fora da conta) e falta na conta
+  function faltandoNaConta(conta, aparelho) {
+    const ids = (arr) => new Set((arr || []).map((x) => x && x.id));
+    const f = { lancamentos: 0, saldos: 0, metas: 0, recorrentes: 0 };
+    Object.entries(aparelho.meses).forEach(([k, m]) => {
+      const c = conta.meses[k] || {};
+      ['itens', 'guardados', 'entradas'].forEach((t) => {
+        const naConta = ids(c[t]);
+        f.lancamentos += (m[t] || []).filter((x) => !naConta.has(x.id)).length;
+      });
+      if (m.saldo != null && c.saldo == null) f.saldos += 1;
+    });
+    const metas = ids(conta.metas);
+    f.metas = aparelho.metas.filter((x) => !metas.has(x.id)).length;
+    const recorrentes = ids(conta.recorrentes);
+    f.recorrentes = aparelho.recorrentes.filter((x) => !recorrentes.has(x.id)).length;
+    f.total = f.lancamentos + f.saldos + f.metas + f.recorrentes;
+    return f;
+  }
+
+  // Acrescenta à conta o que só existe no aparelho. Nada da conta é alterado,
+  // e o saldo de um mês só vem do aparelho se a conta não tiver um.
+  function unirDados(conta, aparelho) {
+    const d = copiar(conta);
+    const acrescentar = (destino, origem) => {
+      const ids = new Set(destino.map((x) => x.id));
+      (origem || []).forEach((x) => { if (!ids.has(x.id)) destino.push(copiar(x)); });
+      return destino;
+    };
+    Object.entries(aparelho.meses).forEach(([k, m]) => {
+      if (!d.meses[k]) d.meses[k] = { saldo: null, itens: [], guardados: [], entradas: [] };
+      const c = d.meses[k];
+      if (c.saldo == null && m.saldo != null) c.saldo = m.saldo;
+      ['itens', 'guardados', 'entradas'].forEach((t) => { c[t] = acrescentar(c[t] || [], m[t]); });
+    });
+    d.metas = acrescentar(d.metas || [], aparelho.metas);
+    d.recorrentes = acrescentar(d.recorrentes || [], aparelho.recorrentes);
+    return normalizar(d) || conta;
+  }
+
+  function perguntarJuntar(f) {
+    return new Promise((resolve) => {
+      const dlg = $('#juntarDialog');
+      let resposta = false;
+      $('#juntarTexto').textContent = 'Este aparelho tem dados salvos fora da conta que não estão nela:';
+      $('#juntarResumo').innerHTML = [
+        f.lancamentos ? plural(f.lancamentos, 'lançamento', 'lançamentos') : null,
+        f.saldos ? plural(f.saldos, 'saldo de mês', 'saldos de mês') : null,
+        f.metas ? plural(f.metas, 'meta', 'metas') : null,
+        f.recorrentes ? plural(f.recorrentes, 'gasto recorrente', 'gastos recorrentes') : null,
+      ].filter(Boolean).map((t) => `<li><b>${t}</b></li>`).join('');
+      const fim = () => { dlg.removeEventListener('close', fim); resolve(resposta); };
+      $('#juntarSim').onclick = () => { resposta = true; dlg.close(); };
+      $('#juntarNao').onclick = () => dlg.close();
+      dlg.addEventListener('close', fim);
+      fecharDialogos();
+      dlg.showModal();
+    });
+  }
+
+  // Devolve true se juntou. A recusa é lembrada até os dados do aparelho mudarem.
+  async function oferecerJuntar(aparelho) {
+    const f = faltandoNaConta(state.data, aparelho);
+    const kRecusa = `financas.juntarRecusado.${Nuvem.sessao().id}`;
+    if (!f.total || lerLS(kRecusa) === JSON.stringify(f)) return false;
+    render();
+    if (!(await perguntarJuntar(f)) || !logado()) {
+      gravarLS(kRecusa, JSON.stringify(f));
+      return false;
+    }
+    state.data = unirDados(state.data, aparelho);
+    salvar();
+    gravarLS(STORAGE_KEY, null); // os dados passam a morar na conta
+    gravarLS(kRecusa, null);
+    render();
+    return true;
   }
 
   async function carregarPerfil() {
@@ -1702,6 +1796,11 @@
   }
 
   async function sairDaConta() {
+    if (!logado()) { // a sessão já tinha acabado (por exemplo, expirou com a janela aberta)
+      $('#perfilDialog').close();
+      render();
+      return;
+    }
     if (lerLS(chavePendente())) await enviarAgora();
     const kDados = chaveDados();
     const kSync = chaveSync();

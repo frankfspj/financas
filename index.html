@@ -292,7 +292,7 @@
   </main>
 
   <footer class="container footer">
-    <span><span id="rodapeDados">Seus dados ficam salvos apenas neste navegador.</span> <button class="link" type="button" data-action="backup">Fazer backup</button> · <button class="link" type="button" data-action="help">Ajuda</button> · <span class="versao">v1.2.0</span></span>
+    <span><span id="rodapeDados">Seus dados ficam salvos apenas neste navegador.</span> <button class="link" type="button" data-action="backup">Fazer backup</button> · <button class="link" type="button" data-action="help">Ajuda</button> · <span class="versao">v1.2.1</span></span>
   </footer>
 
   <!-- ============ MODAL: CADASTRO / ENTRAR ============ -->
@@ -386,6 +386,25 @@
 
       <footer class="dialog__foot">
         <button class="btn btn--ghost" type="button" id="perfilSair">Sair da conta</button>
+      </footer>
+    </div>
+  </dialog>
+
+  <!-- ============ MODAL: JUNTAR DADOS DO APARELHO ============ -->
+  <dialog class="dialog" id="juntarDialog">
+    <div class="dialog__body">
+      <header class="dialog__head">
+        <div>
+          <p class="eyebrow">Dados neste aparelho</p>
+          <h3>Juntar à sua conta?</h3>
+        </div>
+      </header>
+      <p class="dialog__text" id="juntarTexto"></p>
+      <ul class="backup-summary" id="juntarResumo"></ul>
+      <p class="dialog__text">Nada é apagado: o que já está na conta continua igual, e os itens deste aparelho que faltam nela são acrescentados. Se o mesmo mês tiver saldo nos dois, vale o da conta.</p>
+      <footer class="dialog__foot">
+        <button class="btn btn--ghost" type="button" id="juntarNao">Não juntar</button>
+        <button class="btn btn--primary" type="button" id="juntarSim">Juntar à conta</button>
       </footer>
     </div>
   </dialog>
@@ -636,7 +655,7 @@
       </header>
 
       <div id="backupMain">
-        <p class="dialog__text">Seus dados ficam guardados só neste navegador. Exporte um arquivo de backup de vez em quando — com ele você restaura tudo se limpar o navegador ou trocar de aparelho.</p>
+        <p class="dialog__text" id="backupTexto">Seus dados ficam guardados só neste navegador. Exporte um arquivo de backup de vez em quando: com ele você restaura tudo se limpar o navegador ou trocar de aparelho.</p>
         <p class="backup-status" id="backupStatus"></p>
 
         <div class="backup-actions">
@@ -659,7 +678,7 @@
       <div id="backupConfirm" hidden>
         <p class="dialog__text">Confira o arquivo antes de importar:</p>
         <ul class="backup-summary" id="backupSummary"></ul>
-        <p class="form-error">Os dados atuais deste navegador serão substituídos pelos do arquivo.</p>
+        <p class="form-error" id="backupAvisoImport">Os dados atuais deste navegador serão substituídos pelos do arquivo.</p>
         <footer class="dialog__foot">
           <button class="btn btn--ghost" type="button" id="cancelImport">Voltar</button>
           <button class="btn btn--primary" type="button" id="confirmImport">Substituir dados</button>
@@ -704,9 +723,9 @@
     <li>Escolha um <b>usuário</b> e uma <b>senha</b> (mínimo de 6 caracteres) e repita a senha.</li>
     <li>No outro aparelho, abra o Finanças, clique no ícone de pessoa e use <b>Entrar</b>.</li>
   </ol>
-  <p>Se você já usava o Finanças neste aparelho, os dados que estão aqui vão junto para a conta nova.</p>
+  <p>Se você já usava o Finanças neste aparelho, os dados que estão aqui vão junto para a conta nova. Ao entrar em outro aparelho que também tem lançamentos fora da conta, o site pergunta se você quer juntá-los à conta.</p>
   <p><b>Esqueceu a senha?</b> Em <b>Entrar</b>, clique em <b>Esqueci minha senha</b> e digite seu usuário. O administrador recebe o pedido e te entrega uma senha temporária, que você troca ao entrar.</p>
-  <p>Ao <b>sair da conta</b>, o site volta a mostrar os dados salvos só neste aparelho, sem conta.</p>
+  <p>Ao <b>sair da conta</b>, os dados dela deixam de aparecer neste aparelho. O que foi levado ou juntado à conta fica só nela; o site mostra apenas o que ainda estiver salvo aqui fora da conta.</p>
           </div>
         </details>
         <details class="faq" id="ajuda-gastos">
@@ -774,7 +793,7 @@
         <details class="faq" id="ajuda-backup">
           <summary><span class="faq__icon"><svg viewBox="0 0 24 24" width="18" height="18"><ellipse cx="12" cy="6" rx="7" ry="2.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 6v12c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8V6M5 12c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>Como fazer o backup dos seus dados</span><svg class="faq__chevron" viewBox="0 0 24 24" width="18" height="18"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
           <div class="faq__body">
-  <p class="callout">Seus dados ficam <b>só neste navegador</b>. Se você limpar os dados de navegação ou trocar de aparelho, eles se perdem — a menos que tenha um backup.</p>
+  <p class="callout"><b>Sem conta</b>, seus dados ficam só neste navegador: se você limpar os dados de navegação ou trocar de aparelho, eles se perdem, a menos que tenha um backup. <b>Com conta</b>, eles ficam salvos online, mas o backup continua sendo a sua cópia pessoal: serve para recuperar algo apagado por engano, já que uma exclusão vale em todos os aparelhos.</p>
   <p><b>Exportar (fazer o backup):</b></p>
   <ol class="steps">
     <li>Clique no ícone de <b>banco de dados</b> no topo da página (ao lado do botão de tema).</li>
@@ -787,26 +806,27 @@
     <li>Clique em <b>Importar backup</b> e escolha o arquivo <code>.json</code>.</li>
     <li>Confira o resumo e clique em <b>Substituir dados</b>.</li>
   </ol>
-  <p>Faça backup pelo menos uma vez por mês. Um <b>ponto amarelo</b> aparece no ícone quando faz mais de 30 dias desde o último.</p>
+  <p>Com conta, importar um backup substitui os dados <b>da conta</b>, e a mudança chega a todos os aparelhos em que você entrar.</p>
+  <p>Um <b>ponto amarelo</b> aparece no ícone quando é hora de um backup novo: depois de 30 dias sem conta, ou de 90 dias com conta.</p>
   <button class="btn btn--save help-cta" type="button" data-action="backup">Fazer backup agora</button>
           </div>
         </details>
         <details class="faq" id="ajuda-download">
           <summary><span class="faq__icon"><svg viewBox="0 0 24 24" width="18" height="18"><rect x="3" y="4" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 20h8M12 16v4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>Usar no computador e atualizar a versão baixada</span><svg class="faq__chevron" viewBox="0 0 24 24" width="18" height="18"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
           <div class="faq__body">
-  <p>Você pode usar o Finanças <b>pelo link</b> (frankfspj.github.io/financas) ou <b>baixado no computador</b>, funcionando até sem internet.</p>
+  <p>Você pode usar o Finanças <b>pelo link</b> (frankfspj.github.io/financas) ou <b>baixado no computador</b>. A versão baixada abre até sem internet; só a conta (entrar e sincronizar) precisa de conexão.</p>
   <p><b>Para baixar e usar:</b></p>
   <ol class="steps">
     <li>Baixe o arquivo <code>financas.zip</code> na página do projeto no GitHub.</li>
     <li>Clique com o botão direito no arquivo → <b>Extrair tudo</b>. Coloque a pasta em um lugar fixo, como Documentos.</li>
     <li>Abra a pasta e dê <b>dois cliques</b> em <code>index.html</code>. Dica: crie um atalho na Área de Trabalho ou salve a página nos favoritos.</li>
   </ol>
-  <p class="callout">O link e a versão baixada <b>guardam dados separados</b>. Escolha um jeito de usar e fique com ele — ou use o backup para levar os dados de um para o outro.</p>
+  <p class="callout"><b>Com conta</b>, entre com o mesmo usuário no link e na versão baixada e os dois mostram os mesmos dados. <b>Sem conta</b>, eles guardam dados separados: escolha um jeito de usar ou use o backup para levar os dados de um para o outro.</p>
   <p><b>Para atualizar a versão baixada:</b></p>
   <ol class="steps">
-    <li>Na versão antiga, faça um <b>backup</b> (ícone de banco de dados → Exportar backup).</li>
+    <li>Na versão antiga, faça um <b>backup</b> (ícone de banco de dados → Exportar backup). Com conta, basta conferir que está tudo sincronizado.</li>
     <li>Baixe o <code>financas.zip</code> novo e extraia <b>no mesmo lugar</b>, substituindo a pasta antiga.</li>
-    <li>Abra o <code>index.html</code>. Se seus dados não aparecerem, use <b>Importar backup</b>.</li>
+    <li>Abra o <code>index.html</code>. Com conta, entre de novo; sem conta, se seus dados não aparecerem, use <b>Importar backup</b>.</li>
   </ol>
   <p>O número da versão que você está usando aparece no rodapé da página.</p>
           </div>
