@@ -4,9 +4,20 @@
   // =========================================================
   // Configuração
   // =========================================================
-  const STORAGE_KEY = 'financas.v1';
+  const STORAGE_KEY = 'financas.v1'; // dados sem conta (só neste navegador)
   const TEMA_KEY = 'financas.tema';
   const AJUDA_KEY = 'financas.ajudaVista';
+  const SEM_CONTA_KEY = 'financas.semConta'; // pessoa escolheu usar sem conta neste aparelho
+  const AVISO_ADIADO_KEY = 'financas.avisoContaAdiado'; // "Agora não" (vale até fechar o navegador)
+
+  // Contas online (js/nuvem.js). Sem configuração, o app funciona só no navegador.
+  const Nuvem = window.FinancasNuvem || { ativo: false, sessao: () => null };
+  const logado = () => Boolean(Nuvem.ativo && Nuvem.sessao());
+
+  // Com conta, cada usuário tem a própria cópia local, separada dos dados sem conta
+  const chaveDados = () => (logado() ? `financas.conta.${Nuvem.sessao().id}` : STORAGE_KEY);
+  const chaveSync = () => `financas.sync.${Nuvem.sessao().id}`; // versão do servidor que este aparelho conhece
+  const chavePendente = () => `financas.pendente.${Nuvem.sessao().id}`; // há mudanças ainda não enviadas
 
   // A ordem define a cor de cada categoria (--c-<chave> no CSS). A paleta foi
   // validada nesta ordem para daltonismo — não reordene sem revalidar.
@@ -48,7 +59,7 @@
   // Estado e persistência
   // =========================================================
   const state = {
-    data: normalizar(carregar()) || { meses: {}, metas: [], recorrentes: [] },
+    data: normalizar(carregar()) || dadosVazios(),
     mes: chaveMes(new Date()),
     view: 'dashboard',
     filtro: 'todas',
@@ -64,20 +75,30 @@
   let desfazer = null;
   let toastTimer = null;
 
-  function carregar() {
+  function carregar(chave = chaveDados()) {
     try {
-      return JSON.parse(localStorage.getItem(STORAGE_KEY));
+      return JSON.parse(localStorage.getItem(chave));
     } catch {
       return null;
     }
   }
 
-  function salvar() {
+  function dadosVazios() {
+    return { meses: {}, metas: [], recorrentes: [] };
+  }
+
+  function salvarLocal() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data));
+      localStorage.setItem(chaveDados(), JSON.stringify(state.data));
     } catch {
       /* armazenamento indisponível: segue apenas em memória */
     }
+  }
+
+  // Salva neste aparelho e, com conta, envia para o servidor logo em seguida
+  function salvar() {
+    salvarLocal();
+    if (logado()) agendarEnvio();
   }
 
   // Garante a estrutura esperada e descarta registros inválidos.
@@ -344,7 +365,11 @@
   // =========================================================
   function render() {
     if (gerarRecorrentes()) salvar();
-    $('#monthLabel').textContent = nomeMes(state.mes);
+    // Nome completo no computador; abreviado em telas estreitas (CSS escolhe)
+    const { ano, mesNum } = partesMes(state.mes);
+    const nomeDoMes = MESES[mesNum - 1];
+    $('#monthLabel').innerHTML = `<span class="mes-longo">${nomeDoMes}</span><span class="mes-curto">${nomeDoMes.slice(0, 3)}</span> ${ano}`;
+    $('#monthLabel').setAttribute('aria-label', nomeMes(state.mes));
     const m = mes();
     const c = calcular(m);
     renderKpis(m, c);
@@ -355,6 +380,7 @@
     renderHistorico();
     renderMetas();
     renderAvisoBackup();
+    renderConta();
   }
 
   function renderKpis(m, c) {
@@ -1411,6 +1437,566 @@
   }
 
   // =========================================================
+  // Conta e sincronização
+  // =========================================================
+  // Modelo: cada conta guarda um único documento com todos os dados. Toda mudança
+  // é salva neste aparelho e enviada logo em seguida, mas só é gravada se o servidor
+  // ainda estiver na versão que esta aba conhece (`base`). Se outro aparelho gravou
+  // antes, as duas versões são juntadas item a item e o envio é repetido.
+  let envioTimer = null;
+  let enviando = false;
+  let mudancasLocais = 0; // conta as mudanças, para não perder uma feita durante um envio
+  let syncEstado = 'ok'; // ok | enviando | offline | erro
+  let perfilAtual = null;
+  let pedidosAbertos = 0;
+  let contaModo = 'cadastro';
+  let avisoInicial = false; // o aviso de cadastro abriu sozinho ao carregar a página
+  // Última versão trocada com o servidor nesta aba: { versao, conteudo }.
+  // Fica na memória de cada aba (outra aba pode estar em outra versão) e é
+  // copiada para o navegador para valer na próxima visita.
+  let base = null;
+
+  const lerLS = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+  const gravarLS = (k, v) => {
+    try {
+      if (v == null) localStorage.removeItem(k);
+      else localStorage.setItem(k, v);
+    } catch { /* sem armazenamento */ }
+  };
+  const copiar = (x) => (x === undefined ? undefined : JSON.parse(JSON.stringify(x)));
+
+  function lerBase() {
+    try {
+      const b = JSON.parse(lerLS(chaveSync()));
+      return b && typeof b.versao === 'string' && b.conteudo ? b : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function definirBase(versao, conteudo) {
+    base = { versao, conteudo: copiar(conteudo) };
+    gravarLS(chaveSync(), JSON.stringify(base));
+  }
+
+  // ---------- Junção de duas versões ----------
+  // Compara cada versão com a base: o que mudou só de um lado vale; se os dois
+  // lados mudaram o mesmo item, vale o deste aparelho. Itens apagados de um lado
+  // e não editados do outro continuam apagados.
+  const iguais = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const escolher = (b, l, r) => (iguais(l, b) ? r : l);
+
+  function juntarListas(b, l, r, descartarNovoLocal = () => false) {
+    const mapa = (arr) => new Map((Array.isArray(arr) ? arr : [])
+      .filter((x) => x && x.id != null).map((x) => [x.id, x]));
+    const mb = mapa(b);
+    const ml = mapa(l);
+    const mr = mapa(r);
+    const ids = [...ml.keys(), ...[...mr.keys()].filter((id) => !ml.has(id))];
+    const saida = [];
+    ids.forEach((id) => {
+      const xb = mb.get(id);
+      const xl = ml.get(id);
+      const xr = mr.get(id);
+      if (xl && xr) saida.push(xb && iguais(xl, xb) ? xr : xl);
+      else if (xl) { if (xb ? !iguais(xl, xb) : !descartarNovoLocal(xl)) saida.push(xl); }
+      else if (!xb || !iguais(xr, xb)) saida.push(xr);
+    });
+    return saida.concat((Array.isArray(l) ? l : []).filter((x) => x && x.id == null));
+  }
+
+  function juntar(b, l, r) {
+    b = b || {};
+    const saida = {};
+    new Set([...Object.keys(l), ...Object.keys(r)]).forEach((k) => {
+      if (!['meses', 'metas', 'recorrentes'].includes(k)) saida[k] = escolher(b[k], l[k], r[k]);
+    });
+    saida.metas = juntarListas(b.metas, l.metas, r.metas);
+
+    // Um recorrente avança `ultimoMes` em cada aparelho: vale o mais adiantado
+    const recL = new Map((l.recorrentes || []).map((x) => [x.id, x]));
+    const recR = new Map((r.recorrentes || []).map((x) => [x.id, x]));
+    saida.recorrentes = juntarListas(b.recorrentes, l.recorrentes, r.recorrentes).map((x) => {
+      const ultimos = [recL.get(x.id), recR.get(x.id)].map((y) => y && y.ultimoMes).filter(Boolean).sort();
+      return ultimos.length ? { ...x, ultimoMes: ultimos[ultimos.length - 1] } : x;
+    });
+
+    // Um lançamento de recorrente criado só aqui é descartado se o servidor já
+    // lançou aquele mês: evita duplicar e respeita o que foi apagado lá.
+    const jaLancado = (k) => (i) => {
+      const rec = i.recorrenteId && recR.get(i.recorrenteId);
+      return Boolean(rec && rec.ultimoMes && rec.ultimoMes >= k);
+    };
+    const mb = b.meses || {};
+    const ml = l.meses || {};
+    const mr = r.meses || {};
+    saida.meses = {};
+    new Set([...Object.keys(ml), ...Object.keys(mr)]).forEach((k) => {
+      const xb = mb[k] || {};
+      const xl = ml[k] || {};
+      const xr = mr[k] || {};
+      saida.meses[k] = {
+        ...xr,
+        ...xl,
+        saldo: escolher(xb.saldo ?? null, xl.saldo ?? null, xr.saldo ?? null),
+        itens: juntarListas(xb.itens, xl.itens, xr.itens, jaLancado(k)),
+        guardados: juntarListas(xb.guardados, xl.guardados, xr.guardados),
+        entradas: juntarListas(xb.entradas, xl.entradas, xr.entradas),
+      };
+    });
+    return saida;
+  }
+
+  function juntarComServidor(remoto) {
+    const juntos = normalizar(juntar(base && base.conteudo, copiar(state.data), copiar(remoto.conteudo)));
+    if (juntos) state.data = juntos;
+    definirBase(remoto.atualizado_em, remoto.conteudo);
+    salvarLocal();
+    render();
+  }
+
+  // ---------- Envio e recebimento ----------
+  function contarDados(d) {
+    return contarLancamentos(d) + d.metas.length + d.recorrentes.length
+      + Object.values(d.meses).filter((m) => m.saldo != null).length;
+  }
+
+  function definirSync(estado) {
+    syncEstado = estado;
+    renderConta();
+  }
+
+  function agendarEnvio() {
+    mudancasLocais += 1;
+    gravarLS(chavePendente(), '1');
+    clearTimeout(envioTimer);
+    envioTimer = setTimeout(enviarAgora, 800);
+    if (syncEstado !== 'enviando') definirSync('enviando');
+  }
+
+  async function enviarAgora() {
+    clearTimeout(envioTimer);
+    if (!logado()) return;
+    if (enviando) { envioTimer = setTimeout(enviarAgora, 800); return; }
+    enviando = true;
+    const kPendente = chavePendente();
+    definirSync('enviando');
+    try {
+      for (let tentativa = 0; tentativa < 4; tentativa += 1) {
+        const versao = mudancasLocais;
+        const enviado = copiar(state.data);
+        const r = await Nuvem.enviarDados(enviado, base && base.versao);
+        if (!logado()) return;
+        if (r) {
+          definirBase(r.atualizado_em, enviado);
+          if (versao === mudancasLocais) gravarLS(kPendente, null);
+          definirSync('ok');
+          return;
+        }
+        // Outro aparelho gravou antes: junta as duas versões e tenta de novo
+        const remoto = await Nuvem.baixarDados();
+        if (!logado()) return;
+        if (remoto) juntarComServidor(remoto);
+        else base = null; // a conta ficou sem dados no servidor: cria de novo
+      }
+      definirSync('erro');
+    } catch (e) {
+      tratarErroSync(e);
+    } finally {
+      enviando = false;
+    }
+  }
+
+  async function sincronizar({ avisar = false } = {}) {
+    if (!logado()) return;
+    if (lerLS(chavePendente())) { await enviarAgora(); return; }
+    definirSync('enviando');
+    try {
+      const r = await Nuvem.baixarDados();
+      if (!logado()) return;
+      // Sem dados no servidor, ou mudança feita aqui durante o download: envia
+      if (!r || lerLS(chavePendente())) { await enviarAgora(); return; }
+      const d = (!base || r.atualizado_em !== base.versao) && normalizar(r.conteudo);
+      if (d) {
+        state.data = d;
+        definirBase(r.atualizado_em, r.conteudo);
+        salvarLocal();
+        render();
+        if (avisar) mostrarToast('Dados atualizados com as mudanças de outro aparelho');
+      } else if (avisar) {
+        mostrarToast('Tudo em dia');
+      }
+      definirSync('ok');
+    } catch (e) {
+      tratarErroSync(e);
+    }
+  }
+
+  function tratarErroSync(e) {
+    if (e.codigo === 'rede') return definirSync('offline');
+    if (e.codigo === 'sessao' && !Nuvem.sessao()) return sessaoExpirada();
+    return definirSync('erro');
+  }
+
+  // Volta para os dados sem conta. As mudanças não enviadas ficam guardadas
+  // na cópia da conta e seguem para o servidor no próximo login.
+  function sessaoExpirada() {
+    state.data = normalizar(carregar(STORAGE_KEY)) || dadosVazios();
+    perfilAtual = null;
+    base = null;
+    syncEstado = 'ok';
+    render();
+    mostrarToast('Sua sessão expirou. Entre de novo para ver os dados da sua conta.');
+    abrirConta('entrar');
+  }
+
+  async function aposEntrar(novaConta) {
+    const s = Nuvem.sessao();
+    const semConta = normalizar(carregar(STORAGE_KEY));
+    const temSemConta = semConta && contarDados(semConta) > 0;
+    state.data = normalizar(carregar(chaveDados())) || dadosVazios();
+    base = novaConta ? null : lerBase();
+    mudancasLocais = 0;
+    render();
+
+    let mensagem = novaConta ? `Conta criada. Bem-vindo, ${s.usuario}!` : `Olá, ${s.usuario}!`;
+    try {
+      if (lerLS(chavePendente())) {
+        await enviarAgora(); // mudanças de uma sessão anterior que não chegaram ao servidor
+      } else {
+        const r = novaConta ? null : await Nuvem.baixarDados();
+        const d = r && normalizar(r.conteudo);
+        if (d) {
+          state.data = d;
+          salvarLocal();
+          definirBase(r.atualizado_em, r.conteudo);
+        } else {
+          // Conta sem dados no servidor: leva o que já estava neste aparelho
+          if (temSemConta) {
+            state.data = semConta;
+            mensagem += ' Os dados deste aparelho foram levados para a sua conta.';
+          }
+          salvar();
+          await enviarAgora();
+        }
+      }
+    } catch (e) {
+      tratarErroSync(e);
+    }
+    render();
+    mostrarToast(mensagem);
+    await carregarPerfil();
+    if (!(perfilAtual && perfilAtual.trocar_senha)) abrirBoasVindasSeVazio();
+  }
+
+  async function carregarPerfil() {
+    if (!logado()) return;
+    try {
+      perfilAtual = await Nuvem.perfil();
+    } catch {
+      return;
+    }
+    if (perfilAtual && perfilAtual.trocar_senha) abrirConta('trocar');
+    if (perfilAtual && perfilAtual.admin) contarPedidos();
+    renderConta();
+  }
+
+  async function sairDaConta() {
+    if (lerLS(chavePendente())) await enviarAgora();
+    const kDados = chaveDados();
+    const kSync = chaveSync();
+    const pendente = Boolean(lerLS(chavePendente()));
+    // Sem nada pendente, apaga a cópia da conta deste aparelho (privacidade)
+    if (!pendente) {
+      gravarLS(kDados, null);
+      gravarLS(kSync, null);
+    }
+    await Nuvem.sair();
+    perfilAtual = null;
+    base = null;
+    pedidosAbertos = 0;
+    syncEstado = 'ok';
+    state.data = normalizar(carregar(STORAGE_KEY)) || dadosVazios();
+    $('#perfilDialog').close();
+    render();
+    mostrarToast(pendente
+      ? 'Você saiu. Algumas mudanças ainda não foram enviadas e seguem no próximo login.'
+      : 'Você saiu da conta');
+  }
+
+  // ---------- Janela de cadastro / entrar / nova senha ----------
+  const TEXTOS_CONTA = {
+    cadastro: {
+      eyebrow: 'Use no celular e no computador',
+      titulo: 'Crie sua conta',
+      texto: 'Com uma conta, seus gastos ficam salvos online e aparecem em qualquer aparelho em que você entrar.',
+      enviar: 'Criar conta',
+    },
+    entrar: {
+      eyebrow: 'Bem-vindo de volta',
+      titulo: 'Entre na sua conta',
+      texto: 'Use o usuário e a senha que você cadastrou.',
+      enviar: 'Entrar',
+    },
+    esqueci: {
+      eyebrow: 'Nova senha',
+      titulo: 'Esqueceu a senha?',
+      texto: 'Digite seu usuário e peça uma senha nova. O administrador recebe o pedido e te entrega uma senha temporária, que você troca ao entrar.',
+      enviar: 'Pedir nova senha',
+    },
+    trocar: {
+      eyebrow: 'Sua conta',
+      titulo: 'Escolha uma senha nova',
+      texto: 'Digite a senha nova duas vezes.',
+      enviar: 'Salvar senha',
+    },
+  };
+
+  function abrirConta(modo = 'cadastro') {
+    contaModo = modo;
+    $('#contaForm').reset();
+    $('#contaNota').hidden = true;
+    $('#contaErro').hidden = true;
+    aplicarModoConta();
+    if (!$('#contaDialog').open) {
+      fecharDialogos();
+      $('#contaDialog').showModal();
+    }
+    (modo === 'trocar' ? $('#contaSenha') : $('#contaUsuario')).focus();
+  }
+
+  function aplicarModoConta() {
+    const m = contaModo;
+    const t = TEXTOS_CONTA[m];
+    const forcada = m === 'trocar' && perfilAtual && perfilAtual.trocar_senha;
+    $('#contaEyebrow').textContent = t.eyebrow;
+    $('#contaTitulo').textContent = t.titulo;
+    $('#contaTexto').textContent = forcada
+      ? 'Você entrou com uma senha temporária. Escolha uma senha nova para continuar.'
+      : t.texto;
+    $('#contaSubmit').textContent = t.enviar;
+
+    const comAbas = m === 'cadastro' || m === 'entrar';
+    $('#contaAbas').hidden = !comAbas;
+    if (comAbas) $(`#modo-${m}`).checked = true;
+    $('#campoUsuario').hidden = m === 'trocar';
+    $('#contaUsuarioDica').hidden = m !== 'cadastro';
+    $('#campoSenha').hidden = m === 'esqueci';
+    $('#campoSenha2').hidden = !(m === 'cadastro' || m === 'trocar');
+    $('#contaSenhaRotulo').textContent = m === 'trocar' ? 'Nova senha' : 'Senha';
+    $('#contaSenha').autocomplete = m === 'entrar' ? 'current-password' : 'new-password';
+    $('#contaEsqueci').hidden = m !== 'entrar';
+    $('#contaAgoraNao').textContent = m === 'esqueci' ? 'Voltar' : (m === 'trocar' ? 'Cancelar' : 'Agora não');
+    $('#contaAgoraNao').hidden = Boolean(forcada);
+    // Troca obrigatória: a janela só fecha depois de salvar a senha nova
+    $('#contaDialog').toggleAttribute('data-travado', Boolean(forcada));
+    $$('#contaDialog [data-close]').forEach((b) => { b.hidden = Boolean(forcada); });
+    $('#contaSemConta').hidden = !comAbas || logado();
+  }
+
+  function contaOcupada(ocupada) {
+    $('#contaSubmit').disabled = ocupada;
+    $('#contaSubmit').textContent = ocupada ? 'Aguarde…' : TEXTOS_CONTA[contaModo].enviar;
+  }
+
+  async function enviarConta(e) {
+    e.preventDefault();
+    const usuario = Nuvem.normalizarUsuario($('#contaUsuario').value);
+    const senha = $('#contaSenha').value;
+    const senha2 = $('#contaSenha2').value;
+    const m = contaModo;
+    $('#contaErro').hidden = true;
+
+    if (m !== 'trocar') {
+      if (!usuario) return mostrarErro('#contaErro', 'Digite seu usuário.');
+      if (m === 'cadastro' && !Nuvem.usuarioValido(usuario)) {
+        return mostrarErro('#contaErro', 'O usuário precisa ter de 3 a 30 caracteres: letras sem acento, números, ponto, hífen ou sublinhado.');
+      }
+      // Um usuário fora do formato não existe: evita mandar ao servidor um login inválido
+      if (m === 'entrar' && !Nuvem.usuarioValido(usuario)) {
+        return mostrarErro('#contaErro', 'Usuário ou senha incorretos.');
+      }
+      if (m === 'esqueci' && !Nuvem.usuarioValido(usuario)) {
+        return mostrarErro('#contaErro', 'Confira o usuário: ele tem de 3 a 30 caracteres, sem espaços nem acentos.');
+      }
+    }
+    if (m !== 'esqueci') {
+      if (senha.length < 6) return mostrarErro('#contaErro', 'A senha precisa ter pelo menos 6 caracteres.');
+      if ((m === 'cadastro' || m === 'trocar') && senha !== senha2) {
+        return mostrarErro('#contaErro', 'As senhas não são iguais. Digite a mesma senha nos dois campos.');
+      }
+    }
+
+    contaOcupada(true);
+    try {
+      if (m === 'cadastro' || m === 'entrar') {
+        if (m === 'cadastro') await Nuvem.cadastrar(usuario, senha);
+        else await Nuvem.entrar(usuario, senha);
+        avisoInicial = false;
+        $('#contaDialog').close();
+        await aposEntrar(m === 'cadastro');
+      } else if (m === 'esqueci') {
+        await Nuvem.pedirNovaSenha(usuario);
+        contaModo = 'entrar';
+        aplicarModoConta();
+        $('#contaUsuario').value = usuario;
+        $('#contaNota').textContent = `Pedido enviado. Fale com o administrador do Finanças para receber a senha temporária de “${usuario}” e entre com ela aqui.`;
+        $('#contaNota').hidden = false;
+        $('#contaSenha').focus();
+      } else {
+        await Nuvem.trocarSenha(senha);
+        if (perfilAtual) perfilAtual.trocar_senha = false;
+        aplicarModoConta(); // solta a trava da troca obrigatória
+        $('#contaDialog').close();
+        mostrarToast('Senha alterada');
+        abrirBoasVindasSeVazio();
+      }
+    } catch (erro) {
+      if (erro.codigo === 'sessao' && !Nuvem.sessao()) { sessaoExpirada(); return; }
+      mostrarErro('#contaErro', erro.message || 'Não foi possível concluir. Tente de novo.');
+    } finally {
+      contaOcupada(false);
+    }
+  }
+
+  // ---------- Janela "Sua conta" e administração ----------
+  const TEXTOS_SYNC = {
+    ok: 'Tudo sincronizado com a sua conta.',
+    enviando: 'Sincronizando…',
+    offline: 'Sem internet. As mudanças ficam salvas neste aparelho e são enviadas quando a conexão voltar.',
+    erro: 'Não foi possível sincronizar agora. Tente de novo em instantes.',
+  };
+
+  function renderConta() {
+    const btn = $('#openConta');
+    btn.hidden = !Nuvem.ativo;
+    $$('[data-so-conta]').forEach((el) => { el.hidden = !Nuvem.ativo; });
+    if (!Nuvem.ativo) return;
+
+    const s = Nuvem.sessao();
+    btn.classList.toggle('is-logado', Boolean(s));
+    btn.setAttribute('aria-label', s ? `Sua conta: ${s.usuario}` : 'Entrar ou criar conta');
+    btn.title = s ? s.usuario : 'Entrar ou criar conta';
+    $('#contaInicial').hidden = !s;
+    $('#contaInicial').textContent = s ? (s.usuario || '?').charAt(0).toUpperCase() : '';
+    $('#contaDot').hidden = !(s && (syncEstado === 'erro' || syncEstado === 'offline' || pedidosAbertos > 0));
+
+    $('#rodapeDados').textContent = s
+      ? `Seus dados ficam salvos na conta “${s.usuario}”.`
+      : 'Seus dados ficam salvos apenas neste navegador.';
+
+    $('#perfilNome').textContent = s ? s.usuario : '—';
+    $('#perfilSync').textContent = TEXTOS_SYNC[syncEstado];
+    $('#perfilSync').dataset.estado = syncEstado;
+    $('#adminPainel').hidden = !(perfilAtual && perfilAtual.admin);
+  }
+
+  function abrirPerfil() {
+    if (!logado()) { abrirConta('cadastro'); return; }
+    renderConta();
+    fecharDialogos();
+    $('#perfilDialog').showModal();
+    if (perfilAtual && perfilAtual.admin) carregarPedidos();
+  }
+
+  async function contarPedidos() {
+    try {
+      pedidosAbertos = (await Nuvem.listarPedidos()).length;
+    } catch {
+      pedidosAbertos = 0;
+    }
+    renderConta();
+  }
+
+  function dataHora(iso) {
+    return new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+  }
+
+  async function carregarPedidos() {
+    const lista = $('#adminLista');
+    $('#adminErro').hidden = true;
+    lista.innerHTML = '<li class="admin-vazio">Carregando pedidos…</li>';
+    try {
+      const pedidos = await Nuvem.listarPedidos();
+      pedidosAbertos = pedidos.length;
+      lista.innerHTML = pedidos.length
+        ? pedidos.map((p) => `
+          <li data-pedido="${p.id}">
+            <div class="admin-item">
+              <strong>${escapeHtml(p.usuario)}</strong>
+              <span>Pedido em ${dataHora(p.criado_em)}</span>
+            </div>
+            <div class="admin-acoes">
+              <button class="btn btn--ghost btn--sm" type="button" data-descartar="${p.id}">Descartar</button>
+              <button class="btn btn--primary btn--sm" type="button" data-gerar="${p.id}" data-usuario="${escapeHtml(p.usuario)}">Gerar senha</button>
+            </div>
+          </li>`).join('')
+        : '<li class="admin-vazio">Nenhum pedido em aberto.</li>';
+    } catch (e) {
+      lista.innerHTML = '';
+      mostrarErro('#adminErro', e.message);
+    }
+    renderConta();
+  }
+
+  async function acaoAdmin(e) {
+    const gerar = e.target.closest('[data-gerar]');
+    const descartar = e.target.closest('[data-descartar]');
+    const copiar = e.target.closest('[data-copiar]');
+    if (copiar) {
+      try {
+        await navigator.clipboard.writeText(copiar.dataset.copiar);
+        mostrarToast('Senha copiada');
+      } catch {
+        mostrarToast('Selecione a senha e copie manualmente');
+      }
+      return;
+    }
+    if (!gerar && !descartar) return;
+    const botao = gerar || descartar;
+    const li = botao.closest('li');
+    botao.disabled = true;
+    $('#adminErro').hidden = true;
+    try {
+      if (gerar) {
+        const senha = await Nuvem.redefinirSenha(Number(gerar.dataset.gerar));
+        li.innerHTML = `
+          <div class="admin-item">
+            <strong>${escapeHtml(gerar.dataset.usuario)}</strong>
+            <span>Senha temporária. Entregue à pessoa; ela troca ao entrar.</span>
+            <code class="senha-temp">${escapeHtml(senha)}</code>
+          </div>
+          <div class="admin-acoes">
+            <button class="btn btn--ghost btn--sm" type="button" data-copiar="${escapeHtml(senha)}">Copiar</button>
+          </div>`;
+        pedidosAbertos = Math.max(pedidosAbertos - 1, 0);
+      } else {
+        await Nuvem.descartarPedido(Number(descartar.dataset.descartar));
+        li.remove();
+        pedidosAbertos = Math.max(pedidosAbertos - 1, 0);
+        if (!$('#adminLista li')) $('#adminLista').innerHTML = '<li class="admin-vazio">Nenhum pedido em aberto.</li>';
+      }
+    } catch (erro) {
+      botao.disabled = false;
+      mostrarErro('#adminErro', erro.message);
+    }
+    renderConta();
+  }
+
+  // ---------- Avisos ao abrir ----------
+  function abrirBoasVindasSeVazio() {
+    const m = mes();
+    if (m.saldo == null && !m.itens.length && !m.guardados.length && !m.entradas.length && !$('dialog[open]')) {
+      abrirSaldo(true);
+    }
+  }
+
+  function deveMostrarAvisoConta() {
+    if (!Nuvem.ativo || logado() || lerLS(SEM_CONTA_KEY)) return false;
+    try { return !sessionStorage.getItem(AVISO_ADIADO_KEY); } catch { return true; }
+  }
+
+  // =========================================================
   // Ajuda
   // =========================================================
   function ajudaJaVista() {
@@ -1432,7 +2018,7 @@
   }
 
   function fecharDialogos() {
-    $$('dialog[open]').forEach((d) => d.close());
+    $$('dialog[open]').forEach((d) => { if (!d.hasAttribute('data-travado')) d.close(); });
   }
 
   // =========================================================
@@ -1603,6 +2189,47 @@
     $('#cancelImport').addEventListener('click', abrirBackupInicio);
     $('#confirmImport').addEventListener('click', confirmarImportacao);
 
+    // Conta
+    $('#openConta').addEventListener('click', abrirPerfil);
+    $('#contaForm').addEventListener('submit', enviarConta);
+    $$('input[name="contaModo"]').forEach((r) => r.addEventListener('change', () => {
+      contaModo = r.value;
+      $('#contaErro').hidden = true;
+      $('#contaNota').hidden = true;
+      aplicarModoConta();
+    }));
+    $('#contaEsqueci').addEventListener('click', () => {
+      const usuario = $('#contaUsuario').value;
+      abrirConta('esqueci');
+      $('#contaUsuario').value = usuario;
+    });
+    $('#contaAgoraNao').addEventListener('click', () => {
+      if (contaModo === 'esqueci') { abrirConta('entrar'); return; }
+      $('#contaDialog').close();
+    });
+    $('#contaSemConta').addEventListener('click', () => {
+      gravarLS(SEM_CONTA_KEY, '1');
+      $('#contaDialog').close();
+      mostrarToast('Tudo bem. Para criar uma conta depois, use o ícone de pessoa no topo.');
+    });
+    $('#contaDialog').addEventListener('close', () => {
+      if (!avisoInicial) return;
+      // Aviso de cadastro dispensado: não aparece de novo até fechar o navegador
+      avisoInicial = false;
+      try { sessionStorage.setItem(AVISO_ADIADO_KEY, '1'); } catch { /* sem armazenamento */ }
+      setTimeout(abrirBoasVindasSeVazio, 0);
+    });
+    $('#perfilSincronizar').addEventListener('click', () => sincronizar({ avisar: true }));
+    $('#perfilTrocarSenha').addEventListener('click', () => abrirConta('trocar'));
+    $('#perfilSair').addEventListener('click', sairDaConta);
+    $('#adminLista').addEventListener('click', acaoAdmin);
+
+    // Busca mudanças de outros aparelhos ao voltar para a aba e reenvia ao reconectar
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') sincronizar();
+    });
+    window.addEventListener('online', () => sincronizar());
+
     // Ajuda
     $('#openHelp').addEventListener('click', () => abrirAjuda());
     // Só um tópico aberto por vez
@@ -1626,7 +2253,11 @@
     // Fechar modais (botões e clique fora)
     $$('dialog').forEach((dlg) => {
       dlg.addEventListener('click', (e) => {
+        if (dlg.hasAttribute('data-travado')) return;
         if (e.target === dlg || e.target.closest('[data-close]')) dlg.close();
+      });
+      dlg.addEventListener('cancel', (e) => {
+        if (dlg.hasAttribute('data-travado')) e.preventDefault();
       });
       dlg.addEventListener('close', () => { state.editandoId = null; state.editandoRec = null; });
     });
@@ -1662,10 +2293,17 @@
   ligarEventos();
   $('#helpPulse').hidden = ajudaJaVista();
   aplicarTema(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+  if (logado()) base = lerBase();
   render();
 
-  const inicial = mes();
-  if (inicial.saldo == null && !inicial.itens.length && !inicial.guardados.length && !inicial.entradas.length) {
-    abrirSaldo(true);
+  if (logado()) {
+    sincronizar();
+    carregarPerfil();
+  }
+  if (deveMostrarAvisoConta()) {
+    avisoInicial = true;
+    abrirConta('cadastro');
+  } else {
+    abrirBoasVindasSeVazio();
   }
 })();

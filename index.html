@@ -59,6 +59,11 @@
           <svg viewBox="0 0 24 24" width="18" height="18"><ellipse cx="12" cy="6" rx="7" ry="2.8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 6v6c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8V6M5 12v6c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8v-6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
           <span class="badge-dot" id="backupDot" hidden></span>
         </button>
+        <button class="icon-btn icon-btn--ring conta-btn" id="openConta" type="button" aria-label="Entrar ou criar conta" title="Conta" hidden>
+          <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="8.5" r="3.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M5 19.5c1.3-3.2 4-4.8 7-4.8s5.7 1.6 7 4.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          <span class="conta-btn__inicial" id="contaInicial" hidden></span>
+          <span class="badge-dot" id="contaDot" hidden></span>
+        </button>
         <button class="icon-btn icon-btn--ring theme-toggle" id="themeToggle" type="button" aria-label="Ativar modo escuro">
           <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
           <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
@@ -287,8 +292,103 @@
   </main>
 
   <footer class="container footer">
-    <span>Seus dados ficam salvos apenas neste navegador. <button class="link" type="button" data-action="backup">Fazer backup</button> · <button class="link" type="button" data-action="help">Ajuda</button> · <span class="versao">v1.1.0</span></span>
+    <span><span id="rodapeDados">Seus dados ficam salvos apenas neste navegador.</span> <button class="link" type="button" data-action="backup">Fazer backup</button> · <button class="link" type="button" data-action="help">Ajuda</button> · <span class="versao">v1.2.0</span></span>
   </footer>
+
+  <!-- ============ MODAL: CADASTRO / ENTRAR ============ -->
+  <dialog class="dialog" id="contaDialog">
+    <form id="contaForm" method="dialog" novalidate>
+      <header class="dialog__head">
+        <div>
+          <p class="eyebrow" id="contaEyebrow">Use no celular e no computador</p>
+          <h3 id="contaTitulo">Crie sua conta</h3>
+        </div>
+        <button class="icon-btn" type="button" data-close aria-label="Fechar">
+          <svg viewBox="0 0 24 24" width="18" height="18"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+      </header>
+
+      <div class="segmented" role="tablist" aria-label="Conta" id="contaAbas">
+        <input type="radio" name="contaModo" id="modo-cadastro" value="cadastro" checked>
+        <label for="modo-cadastro">Criar conta</label>
+        <input type="radio" name="contaModo" id="modo-entrar" value="entrar">
+        <label for="modo-entrar">Entrar</label>
+      </div>
+
+      <p class="dialog__text" id="contaTexto">Com uma conta, seus gastos ficam salvos online e aparecem em qualquer aparelho em que você entrar.</p>
+
+      <label class="field" id="campoUsuario">
+        <span>Usuário</span>
+        <input id="contaUsuario" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="30" placeholder="Ex.: joao.silva">
+        <small class="field__hint" id="contaUsuarioDica">De 3 a 30 caracteres: letras sem acento, números, ponto, hífen ou sublinhado.</small>
+      </label>
+
+      <label class="field" id="campoSenha">
+        <span id="contaSenhaRotulo">Senha</span>
+        <input id="contaSenha" type="password" autocomplete="new-password" minlength="6">
+      </label>
+
+      <label class="field" id="campoSenha2">
+        <span>Repita a senha</span>
+        <input id="contaSenha2" type="password" autocomplete="new-password" minlength="6">
+      </label>
+
+      <p class="dialog__note" id="contaNota" hidden></p>
+      <p class="form-error" id="contaErro" hidden></p>
+
+      <footer class="dialog__foot dialog__foot--split">
+        <button class="link" type="button" id="contaEsqueci">Esqueci minha senha</button>
+        <span class="dialog__foot-actions">
+          <button class="btn btn--ghost" type="button" id="contaAgoraNao">Agora não</button>
+          <button class="btn btn--primary" type="submit" id="contaSubmit">Criar conta</button>
+        </span>
+      </footer>
+      <button class="link conta-local" type="button" id="contaSemConta">Usar sem conta neste aparelho</button>
+    </form>
+  </dialog>
+
+  <!-- ============ MODAL: MINHA CONTA ============ -->
+  <dialog class="dialog" id="perfilDialog">
+    <div class="dialog__body">
+      <header class="dialog__head">
+        <div>
+          <p class="eyebrow">Sua conta</p>
+          <h3 id="perfilNome">—</h3>
+        </div>
+        <button class="icon-btn" type="button" data-close aria-label="Fechar">
+          <svg viewBox="0 0 24 24" width="18" height="18"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+      </header>
+
+      <p class="sync-status" id="perfilSync" data-estado="ok">Dados sincronizados</p>
+
+      <div class="backup-actions">
+        <button class="backup-option" id="perfilSincronizar" type="button">
+          <span class="backup-option__icon">
+            <svg viewBox="0 0 24 24" width="20" height="20"><path d="M19 8a8 8 0 0 0-14 1M5 16a8 8 0 0 0 14-1M19 3v5h-5M5 21v-5h5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+          <span><strong>Sincronizar agora</strong><small>Busca as mudanças feitas em outros aparelhos</small></span>
+        </button>
+        <button class="backup-option" id="perfilTrocarSenha" type="button">
+          <span class="backup-option__icon">
+            <svg viewBox="0 0 24 24" width="20" height="20"><rect x="5" y="10.5" width="14" height="9.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          </span>
+          <span><strong>Trocar senha</strong><small>Define uma senha nova para esta conta</small></span>
+        </button>
+      </div>
+
+      <section class="admin" id="adminPainel" hidden>
+        <h4>Pedidos de nova senha</h4>
+        <p class="dialog__text" id="adminTexto">Gere uma senha temporária e entregue à pessoa. Ela vai precisar trocá-la ao entrar.</p>
+        <ul class="admin-lista" id="adminLista"></ul>
+        <p class="form-error" id="adminErro" hidden></p>
+      </section>
+
+      <footer class="dialog__foot">
+        <button class="btn btn--ghost" type="button" id="perfilSair">Sair da conta</button>
+      </footer>
+    </div>
+  </dialog>
 
   <!-- ============ MODAL: SALDO ============ -->
   <dialog class="dialog" id="balanceDialog">
@@ -595,6 +695,20 @@
   <p>Cada mês é independente: use as setas <b>‹ ›</b> ao lado do nome do mês, no topo, para navegar entre meses e definir o saldo de cada um.</p>
           </div>
         </details>
+        <details class="faq" id="ajuda-conta" data-so-conta hidden>
+          <summary><span class="faq__icon"><svg viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="8.5" r="3.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M5 19.5c1.3-3.2 4-4.8 7-4.8s5.7 1.6 7 4.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span><span>Conta: usar no celular e no computador</span><svg class="faq__chevron" viewBox="0 0 24 24" width="18" height="18"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+          <div class="faq__body">
+  <p>Com uma conta, seus dados ficam salvos online e aparecem em qualquer aparelho em que você entrar.</p>
+  <ol class="steps">
+    <li>Clique no ícone de <b>pessoa</b> no topo e escolha <b>Criar conta</b>.</li>
+    <li>Escolha um <b>usuário</b> e uma <b>senha</b> (mínimo de 6 caracteres) e repita a senha.</li>
+    <li>No outro aparelho, abra o Finanças, clique no ícone de pessoa e use <b>Entrar</b>.</li>
+  </ol>
+  <p>Se você já usava o Finanças neste aparelho, os dados que estão aqui vão junto para a conta nova.</p>
+  <p><b>Esqueceu a senha?</b> Em <b>Entrar</b>, clique em <b>Esqueci minha senha</b> e digite seu usuário. O administrador recebe o pedido e te entrega uma senha temporária, que você troca ao entrar.</p>
+  <p>Ao <b>sair da conta</b>, o site volta a mostrar os dados salvos só neste aparelho, sem conta.</p>
+          </div>
+        </details>
         <details class="faq" id="ajuda-gastos">
           <summary><span class="faq__icon"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>Adicionar, editar e remover gastos</span><svg class="faq__chevron" viewBox="0 0 24 24" width="18" height="18"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
           <div class="faq__body">
@@ -700,7 +814,8 @@
         <details class="faq" id="ajuda-privacidade">
           <summary><span class="faq__icon"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>Privacidade e aparência</span><svg class="faq__chevron" viewBox="0 0 24 24" width="18" height="18"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
           <div class="faq__body">
-  <p>O Finanças não tem cadastro nem servidor: <b>nada do que você digita sai do seu navegador</b>. Por isso os dados não sincronizam entre aparelhos — use o backup para levá-los.</p>
+  <p><b>Sem conta</b>, nada do que você digita sai do seu navegador, e os dados não aparecem em outros aparelhos.</p>
+  <p><b>Com conta</b>, seus dados ficam salvos online, protegidos pelo seu usuário e senha. Só você consegue abri-los pelo site. A senha é guardada embaralhada: nem o administrador consegue vê-la.</p>
   <p><b>Modo escuro:</b> clique no ícone de <b>lua</b> no topo. O site lembra a sua escolha; se você nunca escolher, ele segue o tema do sistema.</p>
   <p>Para usar no celular como um app, abra o site no navegador e escolha <b>Adicionar à tela inicial</b>.</p>
           </div>
@@ -716,6 +831,8 @@
   </div>
 
   <script src="js/vendor/chart.umd.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/nuvem.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
